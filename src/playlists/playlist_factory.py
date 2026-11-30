@@ -125,13 +125,7 @@ class PlaylistFactory:
             return SpotifyPlaylist(source, client=self._spotify_client)
 
         if _is_deezer_source(source):
-            if self._deezer_client is None:
-                raise UnrecognisedSourceError(
-                    "Deezer source requested but no authenticated Deezer client is available. "
-                    "Check your Deezer credentials in the config file."
-                )
-            playlist_id = _extract_deezer_playlist_id(source)
-            return DeezerPlaylist(playlist_id, deezer=self._deezer_client)
+            return self.resolve_deezer_playlist(source)
 
         if os.path.isdir(source):
             return LocalLibrary(source, on_loading_started=on_loading_started, on_track_loaded=on_track_loaded)
@@ -144,3 +138,28 @@ class PlaylistFactory:
         raise UnrecognisedSourceError(
             f"Source {source!r} is not a recognised Spotify URI/URL, Deezer URL, or valid local path."
         )
+
+    def resolve_deezer_playlist(self, url_or_id: str) -> DeezerPlaylist:
+        """Resolve a Deezer playlist from its URL or its bare numeric ID.
+
+        Unlike :meth:`resolve`, the caller already knows the platform, so a
+        bare ID is unambiguous here.
+
+        Args:
+            url_or_id: A Deezer playlist URL or numeric playlist ID.
+
+        Returns:
+            A ``DeezerPlaylist`` bound to the numeric playlist ID.
+
+        Raises:
+            UnrecognisedSourceError: If *url_or_id* is neither a Deezer playlist
+                URL nor a numeric ID, or no Deezer client is available.
+        """
+        if self._deezer_client is None:
+            raise UnrecognisedSourceError(
+                "Deezer source requested but no authenticated Deezer client is available. "
+                "Check your Deezer credentials in the config file."
+            )
+        is_bare_id = url_or_id.isascii() and url_or_id.isdigit()
+        playlist_id = url_or_id if is_bare_id else _extract_deezer_playlist_id(url_or_id)
+        return DeezerPlaylist(playlist_id, deezer=self._deezer_client)
