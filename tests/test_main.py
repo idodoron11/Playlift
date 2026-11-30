@@ -8,6 +8,7 @@ import pytest
 from click.testing import CliRunner, Result
 
 from main import cli
+from playlists.deezer_playlist import DeezerPlaylist
 
 SPOTIFY_SOURCE_URL = "https://open.spotify.com/playlist/2eAFY1vlZIAJgvXqNVxWTw"
 DEEZER_PLAYLIST_ID = "15400269203"
@@ -26,6 +27,7 @@ def _run_deezer_sync(destination: str) -> tuple[MagicMock, Result]:
         patch("main.get_deezer_client", return_value=deezer_client),
         patch("main.get_spotify_client"),
         patch("main.resolve_source"),
+        patch.object(DeezerPlaylist, "track_matcher"),
         patch("main.resolve_matches", return_value=[matched_track]),
     ):
         result = CliRunner().invoke(
