@@ -249,6 +249,27 @@ def resolve_source(
         ) from exc
 
 
+def resolve_deezer_destination(factory: PlaylistFactory, destination: str) -> DeezerPlaylist:
+    """Resolve a Deezer ``--destination`` (playlist URL or numeric ID) via *factory*.
+
+    Args:
+        factory: The ``PlaylistFactory`` to use for resolution.
+        destination: A Deezer playlist URL or numeric playlist ID.
+
+    Returns:
+        The destination ``DeezerPlaylist``.
+
+    Raises:
+        click.UsageError: If *destination* is not a Deezer playlist URL or ID.
+    """
+    try:
+        return factory.resolve_deezer_playlist(destination)
+    except UnrecognisedSourceError as exc:
+        raise click.UsageError(
+            f"Unrecognised Deezer destination {destination!r}. Provide a Deezer playlist URL or numeric ID."
+        ) from exc
+
+
 # ---------------------------------------------------------------------------
 # deezer CLI group
 # ---------------------------------------------------------------------------
@@ -333,9 +354,9 @@ def cli_deezer_sync(
         raise click.ClickException(str(exc)) from exc
 
     factory = _build_playlist_factory(deezer_client=dz)
+    destination_playlist = resolve_deezer_destination(factory, destination)
     source_playlist = resolve_source(factory, source, path_mapper)
     try:
-        destination_playlist = DeezerPlaylist(destination, deezer=dz)
         view = CliMatchView()
         matcher = DeezerPlaylist.track_matcher()
         matched = resolve_matches(
@@ -399,7 +420,7 @@ def cli_deezer_compare(
     if not isinstance(resolved, (LocalPlaylist, LocalLibrary)):
         raise click.UsageError("deezer compare requires a local .m3u file or directory as --source")
     local_playlist = resolved
-    deezer_playlist = DeezerPlaylist(destination, deezer=dz)
+    deezer_playlist = resolve_deezer_destination(factory, destination)
     result = compare_deezer_playlists(local_playlist, deezer_playlist)
 
     source_only = result.source_only
