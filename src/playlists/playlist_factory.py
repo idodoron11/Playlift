@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 # ---------------------------------------------------------------------------
 
 SPOTIFY_URI_PREFIX: str = "spotify:playlist:"
-SPOTIFY_URL_FRAGMENT: str = "open.spotify.com/playlist/"
+SPOTIFY_URL_PATTERN: re.Pattern[str] = re.compile(r"open\.spotify\.com/(?:intl-[A-Za-z-]+/)?playlist/")
 DEEZER_PLAYLIST_URL_PATTERN: re.Pattern[str] = re.compile(r"https?://(?:www\.)?deezer\.com(?:/[^/]+)?/playlist/(\d+)")
 
 
@@ -37,7 +37,7 @@ DEEZER_PLAYLIST_URL_PATTERN: re.Pattern[str] = re.compile(r"https?://(?:www\.)?d
 
 def _is_spotify_source(source: str) -> bool:
     """Return True if *source* is a Spotify playlist URI or HTTPS URL."""
-    return source.startswith(SPOTIFY_URI_PREFIX) or SPOTIFY_URL_FRAGMENT in source
+    return source.startswith(SPOTIFY_URI_PREFIX) or bool(SPOTIFY_URL_PATTERN.search(source))
 
 
 def _is_deezer_source(source: str) -> bool:

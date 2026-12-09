@@ -127,3 +127,21 @@ class TestSpotifyPlaylistUnit:
         mock_client.current_user.assert_called_once()
         mock_client.playlist_add_items.assert_called_once()
         assert playlist.playlist_id == PLAYLIST_ID
+
+
+class TestSpotifyPlaylistIdNormalisation:
+    """Spotify share links and pasted prompt values that spotipy rejects as-is."""
+
+    @pytest.mark.parametrize(
+        "raw",
+        [
+            "https://open.spotify.com/intl-he/playlist/3cEYpjA9oz9GiPac4AsH4n?si=abc",
+            "https://open.spotify.com/intl-pt/playlist/3cEYpjA9oz9GiPac4AsH4n",
+            "  3cEYpjA9oz9GiPac4AsH4n  ",
+            '"https://open.spotify.com/playlist/3cEYpjA9oz9GiPac4AsH4n"',
+            "'spotify:playlist:3cEYpjA9oz9GiPac4AsH4n'",
+        ],
+    )
+    def test_accepts_share_link_variants(self, raw: str) -> None:
+        playlist = SpotifyPlaylist(raw, client=spotipy.Spotify(auth="unused"))
+        assert playlist.playlist_id == "3cEYpjA9oz9GiPac4AsH4n"

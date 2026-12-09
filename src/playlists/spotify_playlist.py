@@ -1,4 +1,5 @@
 import logging
+import re
 from collections.abc import Iterable
 from typing import Any
 
@@ -10,6 +11,20 @@ from tracks import Track
 from tracks.spotify_track import SpotifyTrack
 
 logger = logging.getLogger(__name__)
+
+# Share links from the Spotify app can carry a locale segment, e.g.
+# https://open.spotify.com/intl-he/playlist/<id>, which spotipy does not accept.
+_LOCALE_SEGMENT = re.compile(r"(?<=open\.spotify\.com/)intl-[A-Za-z-]+/")
+
+
+def normalise_playlist_ref(value: str) -> str:
+    """Return *value* in a form spotipy's ID parser accepts.
+
+    Strips surrounding whitespace and quotes, and drops the ``intl-xx`` locale
+    segment from open.spotify.com share links.
+    """
+    value = value.strip().strip("\"'").strip()
+    return _LOCALE_SEGMENT.sub("", value)
 
 
 class SpotifyPlaylist(Playlist, SyncTarget):
@@ -23,7 +38,7 @@ class SpotifyPlaylist(Playlist, SyncTarget):
         if client is None:
             raise ValueError("client must be provided")
         self._client = client
-        self._id = self._client._get_id("playlist", playlist_url)
+        self._id = self._client._get_id("playlist", normalise_playlist_ref(playlist_url or ""))
         self._data: dict[str, Any] | None = data
         if self._data and self._data["id"] != self._id:
             raise ValueError("The data object does not match the track id")
