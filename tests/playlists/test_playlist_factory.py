@@ -42,6 +42,13 @@ class TestResolveSpotifyUri:
         mock_spotify.assert_called_once_with(url, client=factory._spotify_client)
         assert result is mock_spotify.return_value
 
+    def test_returns_spotify_playlist_for_localised_share_url(self, factory: PlaylistFactory) -> None:
+        url = "https://open.spotify.com/intl-he/playlist/37i9dQZF1DXcBWIGoYBM5M?si=abc"
+        with patch("playlists.playlist_factory.SpotifyPlaylist") as mock_spotify:
+            result = factory.resolve(url)
+        mock_spotify.assert_called_once_with(url, client=factory._spotify_client)
+        assert result is mock_spotify.return_value
+
 
 class TestResolveDeezerUrl:
     def test_returns_deezer_playlist_for_deezer_url(self, factory: PlaylistFactory) -> None:
